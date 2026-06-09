@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>生産管理システム</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --pri:#4f46e5;--pri-l:#eef2ff;
+  --suc:#10b981;--war:#f59e0b;--dan:#ef4444;
+  --bg:#f1f5f9;--card:#fff;--tx:#1e293b;--tx2:#64748b;--bdr:#e2e8f0;
+}
+body{font-family:'Helvetica Neue',Arial,'Hiragino Kaku Gothic ProN',sans-serif;background:var(--bg);color:var(--tx);font-size:14px}
+header{background:var(--pri);color:#fff;padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px #0003}
+header h1{font-size:1.1rem;font-weight:700}
+.today-badge{background:#fff3;padding:3px 10px;border-radius:99px;font-size:.8rem}
+nav{background:#fff;border-bottom:1px solid var(--bdr);display:flex;padding:0 16px;gap:2px;position:sticky;top:52px;z-index:99;overflow-x:auto}
+nav button{padding:12px 16px;border:none;background:none;cursor:pointer;font-size:.875rem;color:var(--tx2);border-bottom:3px solid transparent;transition:all .15s;font-weight:500;white-space:nowrap}
+nav button.active{color:var(--pri);border-bottom-color:var(--pri)}
+nav button:hover:not(.active){color:var(--tx);background:var(--bg)}
+main{padding:16px;max-width:1400px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 1px 3px #0001;border:1px solid var(--bdr)}
+.card-label{font-size:.72rem;color:var(--tx2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.card-val{font-size:1.8rem;font-weight:700;line-height:1}
+.card-sub{font-size:.78rem;color:var(--tx2);margin-top:4px}
+.card.pri{border-left:4px solid var(--pri)}.card.pri .card-val{color:var(--pri)}
+.card.suc{border-left:4px solid var(--suc)}.card.suc .card-val{color:var(--suc)}
+.card.war{border-left:4px solid var(--war)}.card.war .card-val{color:var(--war)}
+.card.dan{border-left:4px solid var(--dan)}.card.dan .card-val{color:var(--dan)}
+.section{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 1px 3px #0001;border:1px solid var(--bdr);margin-bottom:16px}
+.section h2{font-size:.9rem;font-weight:600;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--bdr)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){.row2{grid-template-columns:1fr}}
+.delivery-card{background:linear-gradient(135deg,var(--pri) 0%,#7c3aed 100%);color:#fff;border-radius:12px;padding:16px;margin-bottom:16px}
+.delivery-card h2{font-size:.82rem;opacity:.8;margin-bottom:8px}
+.delivery-main{font-size:2rem;font-weight:700}
+.delivery-sub{font-size:.85rem;opacity:.8;margin-top:4px}
+.delivery-details{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.delivery-item{background:#fff2;border-radius:8px;padding:10px}
+.delivery-item-label{font-size:.72rem;opacity:.7;margin-bottom:2px}
+.delivery-item-val{font-size:1rem;font-weight:600}
+.tbl-wrap{overflow-x:auto;border-radius:8px;border:1px solid var(--bdr)}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+th{background:#f8fafc;padding:9px 10px;text-align:left;font-weight:600;border-bottom:1px solid var(--bdr);white-space:nowrap;color:var(--tx2)}
+td{padding:8px 10px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafbff}
+.tbl-empty{padding:32px;text-align:center;color:var(--tx2)}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.72rem;font-weight:600;white-space:nowrap}
+.b-nyuuka{background:#fff7ed;color:#c2410c}.b-sozai{background:#eff6ff;color:#1d4ed8}
+.b-seiyuu{background:#f5f3ff;color:#6d28d9}.b-seisan{background:#ecfdf5;color:#065f46}
+.b-ichibu{background:#e0f2fe;color:#0369a1}.b-shukka{background:#f0fdf4;color:#166534}
+.toolbar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.toolbar input[type=text]{padding:7px 10px;border:1px solid var(--bdr);border-radius:8px;font-size:.875rem;outline:none;min-width:180px}
+.toolbar input:focus{border-color:var(--pri)}
+.toolbar select{padding:7px 10px;border:1px solid var(--bdr);border-radius:8px;font-size:.875rem;background:#fff;outline:none}
+.spacer{flex:1}
+.btn{padding:7px 14px;border:none;border-radius:8px;cursor:pointer;font-size:.875rem;font-weight:500;transition:all .15s;display:inline-flex;align-items:center;gap:5px}
+.btn-pri{background:var(--pri);color:#fff}.btn-pri:hover{background:#4338ca}
+.btn-suc{background:var(--suc);color:#fff}.btn-suc:hover{background:#059669}
+.btn-dan{background:var(--dan);color:#fff}.btn-dan:hover{background:#dc2626}
+.btn-ghost{background:transparent;border:1px solid var(--bdr);color:var(--tx2)}.btn-ghost:hover{background:var(--bg)}
+.btn-sm{padding:3px 9px;font-size:.78rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.modal-overlay{position:fixed;inset:0;background:#0007;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:500px;box-shadow:0 20px 60px #0003;overflow:hidden}
+.modal-head{padding:16px 20px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between}
+.modal-head h3{font-size:.95rem;font-weight:600}
+.modal-close{background:none;border:none;font-size:1.4rem;cursor:pointer;color:var(--tx2);line-height:1}
+.modal-body{padding:20px}
+.modal-foot{padding:12px 20px;border-top:1px solid var(--bdr);display:flex;justify-content:flex-end;gap:8px}
+.form-group{margin-bottom:14px}
+label{display:block;font-size:.78rem;font-weight:600;color:var(--tx2);margin-bottom:5px}
+input[type=text],input[type=number],input[type=date],select{width:100%;padding:8px 10px;border:1px solid var(--bdr);border-radius:8px;font-size:.875rem;outline:none;transition:border-color .15s;background:#fff}
+input:focus,select:focus{border-color:var(--pri)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.info-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:.84rem}
+.info-row:last-child{border:none}
+.info-key{color:var(--tx2)}.info-val{font-weight:600}
+.drop-zone{border:2px dashed var(--bdr);border-radius:12px;padding:40px;text-align:center;cursor:pointer;transition:all .2s;color:var(--tx2)}
+.drop-zone:hover,.drop-zone.over{border-color:var(--pri);background:var(--pri-l);color:var(--pri)}
+.drop-zone input{display:none}
+.import-result{margin-top:12px;padding:12px;border-radius:8px;font-size:.875rem;text-align:center}
+.import-ok{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
+.import-err{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
+.prod-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:8px;margin-bottom:10px;font-weight:600}
+.prod-line1{background:#eef2ff;color:#3730a3}.prod-line2{background:#f0fdf4;color:#166534}
+.prod-row{display:grid;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--bdr);border-radius:8px;margin-bottom:6px;background:#fff;grid-template-columns:2fr 1fr 55px 75px 75px 65px 75px auto}
+.prod-row input{padding:5px 7px;border:1px solid var(--bdr);border-radius:6px;font-size:.78rem}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.overdue{color:var(--dan)}
+.chokuhan{color:#7c3aed;font-weight:600}
+.status-select{padding:3px 7px;border:1px solid var(--bdr);border-radius:6px;font-size:.78rem;background:#fff;cursor:pointer}
+.loading{text-align:center;padding:40px;color:var(--tx2)}
+.th-sort{cursor:pointer;user-select:none}.th-sort:hover{background:#f1f5ff;color:var(--pri)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏭 生産管理システム</h1>
+  <span class="today-badge" id="today-label"></span>
+</header>
+
+<nav>
+  <button class="active" onclick="showTab('dashboard',this)">ダッシュボード</button>
+  <button onclick="showTab('import',this)">受注インポート</button>
+  <button onclick="showTab('orders',this)">注文一覧</button>
+  <button onclick="showTab('production',this)">生産メニュー</button>
+  <button onclick="showTab('history',this)">受注履歴</button>
+  <button onclick="showTab('sync',this)">同期</button>
+  <button onclick="showTab('settings',this)">設定</button>
+</nav>
+
+<main>
+<div id="tab-dashboard" class="tab active"><div id="dash-content"><div class="loading">読み込み中…</div></div></div>
+
+<div id="tab-import" class="tab">
+  <div class="section">
+    <h2>CSVファイルのインポート（KANEKO.exe から出力したCSV）</h2>
+    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('csv-file').click()">
+      <input type="file" id="csv-file" accept=".csv">
+      <div style="font-size:2rem;margin-bottom:10px">📂</div>
+      <div>CSVファイルをドロップ、またはクリックして選択</div>
+    </div>
+    <div id="import-result"></div>
+  </div>
+</div>
+
+<div id="tab-orders" class="tab">
+  <div class="section">
+    <div class="toolbar">
+      <input type="text" id="orders-search" placeholder="受注No / 絵柄 / 形状 / 顧客で検索…" oninput="loadOrders()">
+      <select id="orders-status" onchange="loadOrders()">
+        <option value="active">未完了のみ</option><option value="all">すべて</option>
+        <option value="入荷待ち">入荷待ち</option><option value="素地有">素地有</option>
+        <option value="施釉待ち">施釉待ち</option><option value="生産済">生産済</option>
+        <option value="一部出荷">一部出荷</option><option value="出荷済">出荷済</option>
+      </select>
+      <span class="spacer"></span>
+      <span id="orders-count" style="font-size:.8rem;color:var(--tx2)"></span>
+    </div>
+    <div class="tbl-wrap"><table>
+      <thead><tr>
+        <th>受注No</th><th>受注日</th>
+        <th id="orders-th-egara" class="th-sort" onclick="toggleSort(orderSort,'egara',loadOrders)">絵柄 <span style="color:#cbd5e1">⇅</span></th>
+        <th id="orders-th-shape" class="th-sort" onclick="toggleSort(orderSort,'shape',loadOrders)">形状 <span style="color:#cbd5e1">⇅</span></th>
+        <th>度数</th>
+        <th id="orders-th-customer" class="th-sort" onclick="toggleSort(orderSort,'customer',loadOrders)">顧客 <span style="color:#cbd5e1">⇅</span></th>
+        <th class="num">注文</th><th class="num">出荷済</th><th class="num">注残</th>
+        <th>納期</th><th>ステータス</th><th>操作</th>
+      </tr></thead>
+      <tbody id="orders-body"><tr><td colspan="12" class="tbl-empty">読み込み中…</td></tr></tbody>
+    </table></div>
+  </div>
+</div>
+
+<div id="tab-production" class="tab">
+  <div class="section">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+      <h2 style="margin:0;border:none;padding:0">生産メニュー</h2>
+      <input type="date" id="prod-date" style="padding:5px 10px;border:1px solid var(--bdr);border-radius:8px;font-size:.875rem" onchange="loadProduction()">
+    </div>
+    <div id="prod-content"><div class="loading">読み込み中…</div></div>
+  </div>
+</div>
+
+<div id="tab-history" class="tab">
+  <div class="section">
+    <h2>受注履歴（全件）</h2>
+    <div class="toolbar">
+      <input type="text" id="history-search" placeholder="検索…" oninput="loadHistory()">
+      <span class="spacer"></span>
+      <span id="history-count" style="font-size:.8rem;color:var(--tx2)"></span>
+    </div>
+    <div class="tbl-wrap"><table>
+      <thead><tr>
+        <th>受注No</th><th>受注日</th>
+        <th id="history-th-egara" class="th-sort" onclick="toggleSort(historySort,'egara',loadHistory)">絵柄 <span style="color:#cbd5e1">⇅</span></th>
+        <th id="history-th-shape" class="th-sort" onclick="toggleSort(historySort,'shape',loadHistory)">形状 <span style="color:#cbd5e1">⇅</span></th>
+        <th id="history-th-customer" class="th-sort" onclick="toggleSort(historySort,'customer',loadHistory)">顧客 <span style="color:#cbd5e1">⇅</span></th>
+        <th class="num">注文数</th><th class="num">出荷済</th><th class="num">注残</th><th>納期</th><th>ステータス</th>
+      </tr></thead>
+      <tbody id="history-body"><tr><td colspan="10" class="tbl-empty">読み込み中…</td></tr></tbody>
+    </table></div>
+  </div>
+</div>
+
+<div id="tab-sync" class="tab">
+  <div class="section" style="max-width:560px">
+    <h2>注文一覧シートと同期</h2>
+    <p style="font-size:.875rem;color:var(--tx2);margin-bottom:16px">ステータスが変わった注文だけ受注DBに反映します。</p>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn btn-suc" onclick="runSync()">今すぐ同期</button>
+      <span id="sync-msg" style="font-size:.85rem;color:var(--tx2)"></span>
+    </div>
+    <div id="sync-log" style="margin-top:16px"></div>
+  </div>
+</div>
+
+<div id="tab-settings" class="tab">
+  <div class="section" style="max-width:480px">
+    <h2>設定</h2>
+    <div class="form-group"><label>1日生産目安（個）</label><input type="number" id="set-daily" min="1" placeholder="1200"></div>
+    <button class="btn btn-pri" onclick="saveSettings()">保存</button>
+    <div id="settings-msg" style="margin-top:10px;font-size:.85rem"></div>
+  </div>
+</div>
+</main>
+
+<!-- 出荷モーダル -->
+<div class="modal-overlay" id="ship-modal" style="display:none" onclick="if(event.target===this)closeShipModal()">
+  <div class="modal">
+    <div class="modal-head"><h3 id="ship-modal-title">出荷入力</h3><button class="modal-close" onclick="closeShipModal()">×</button></div>
+    <div class="modal-body">
+      <div id="ship-order-info" style="background:#f8fafc;border-radius:8px;padding:10px;margin-bottom:16px"></div>
+      <div class="form-row">
+        <div class="form-group"><label>出荷日</label><input type="date" id="ship-date"></div>
+        <div class="form-group"><label>出荷数</label><input type="number" id="ship-qty" min="1"></div>
+      </div>
+      <div class="form-group"><label>担当者</label><input type="text" id="ship-worker" placeholder="名前"></div>
+      <div id="ship-history" style="margin-top:14px"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeShipModal()">キャンセル</button>
+      <button class="btn btn-suc" onclick="submitShipment()">出荷記録</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ★ GAS の exec URL（デプロイし直した場合はここを更新）
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbxZRHiZN4ohOQsBpwtUaqQ4WIQG1hqjERzLaUByU_eu9sMqaggt2C4VNiPL5c-yt71o/exec';
+
+// ── API（fetch ベース）────────────────────────────────────────
+async function gasApi(action, params = {}) {
+  let url = GAS_URL + '?action=' + action;
+  if (Object.keys(params).length > 0) {
+    url += '&data=' + encodeURIComponent(JSON.stringify(params));
+  }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const json = await res.json();
+  if (json && json.error) throw new Error(json.error);
+  return json;
+}
+
+// CSV インポートは csv パラメータを直接渡す（JSON内包を避ける）
+async function gasImportCSV(csvContent) {
+  const url = GAS_URL + '?action=importCSV&csv=' + encodeURIComponent(csvContent);
+  const res = await fetch(url);
+  const json = await res.json();
+  if (json && json.error) throw new Error(json.error);
+  return json;
+}
+
+// ── ユーティリティ ────────────────────────────────────────────
+const $ = id => document.getElementById(id)
+function fmtDate(s){ return s ? String(s).slice(0,10).replace(/-/g,'/') : '' }
+function numFmt(n){ return (n===null||n===undefined) ? '' : Number(n).toLocaleString() }
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+const STATUS_CLASS={'入荷待ち':'b-nyuuka','素地有':'b-sozai','施釉待ち':'b-seiyuu','生産済':'b-seisan','一部出荷':'b-ichibu','出荷済':'b-shukka'}
+function badge(s){ return `<span class="badge ${STATUS_CLASS[s]||''}">${s}</span>` }
+
+// ── タブ ─────────────────────────────────────────────────────
+const LOADERS={dashboard:loadDashboard,orders:loadOrders,production:loadProduction,history:loadHistory,sync:loadSyncLog,settings:loadSettings,import:()=>{}}
+function showTab(name,btn){
+  document.querySelectorAll('.tab').forEach(el=>el.classList.remove('active'))
+  document.querySelectorAll('nav button').forEach(el=>el.classList.remove('active'))
+  $(`tab-${name}`).classList.add('active'); btn.classList.add('active')
+  LOADERS[name]?.()
+}
+
+// ── ダッシュボード ────────────────────────────────────────────
+async function loadDashboard(){
+  try{
+    const d=await gasApi('dashboard')
+    const t=d.target_date?`納期目安: ${fmtDate(d.target_date)}`:'—'
+    $('dash-content').innerHTML=`
+      <div class="cards">
+        <div class="card pri"><div class="card-label">注残総数</div><div class="card-val">${numFmt(d.total_remaining)}</div><div class="card-sub">施釉数: ${numFmt(d.seiyuu_count)} (×1.1)</div></div>
+        <div class="card suc"><div class="card-label">動かせる注残</div><div class="card-val">${numFmt(d.movable_remaining)}</div><div class="card-sub">素地確保済・生産可能</div></div>
+        <div class="card war"><div class="card-label">直販（動かせない）</div><div class="card-val">${numFmt(d.chokuhan_remaining)}</div><div class="card-sub">☆お店 注文</div></div>
+        <div class="card dan"><div class="card-label">入荷待ち</div><div class="card-val">${numFmt(d.waiting_remaining)}</div><div class="card-sub">素地未入荷</div></div>
+      </div>
+      <div class="delivery-card">
+        <h2>📅 納期目安</h2><div class="delivery-main">${t}</div>
+        <div class="delivery-sub">動かせる注残 ${numFmt(d.movable_remaining)} 個 ÷ 1日 ${numFmt(d.daily_production)} 個</div>
+        <div class="delivery-details">
+          <div class="delivery-item"><div class="delivery-item-label">必要営業日数</div><div class="delivery-item-val">${d.days_needed} 日</div></div>
+          <div class="delivery-item"><div class="delivery-item-label">週数換算</div><div class="delivery-item-val">${(d.days_needed/5).toFixed(1)} 週</div></div>
+          <div class="delivery-item"><div class="delivery-item-label">月数換算</div><div class="delivery-item-val">${(d.days_needed/5/4.33).toFixed(2)} ヶ月</div></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="section"><h2>本日の受注 <span style="font-weight:400;font-size:.82rem;color:var(--tx2)">${d.today_orders}件・${numFmt(d.today_orders_qty)}個</span></h2>
+          ${!d.today_orders_detail.length?'<div style="color:var(--tx2);text-align:center;padding:12px;font-size:.875rem">本日の受注なし</div>'
+            :`<table style="width:100%;font-size:.82rem"><thead><tr><th>受注No</th><th>絵柄</th><th>形状</th><th>顧客</th><th class="num">数量</th></tr></thead><tbody>
+            ${d.today_orders_detail.map(r=>`<tr><td>${esc(r.order_no)}</td><td>${esc(r.egara)}</td><td>${esc(r.shape)}</td><td>${esc(r.customer)}</td><td class="num">${numFmt(r.quantity)}</td></tr>`).join('')}
+            </tbody></table>`}
+        </div>
+        <div class="section"><h2>本日の出荷 <span style="font-weight:400;font-size:.82rem;color:var(--tx2)">${numFmt(d.today_shipped)}個</span></h2>
+          ${!d.today_ship_detail.length?'<div style="color:var(--tx2);text-align:center;padding:12px;font-size:.875rem">本日の出荷なし</div>'
+            :`<table style="width:100%;font-size:.82rem"><thead><tr><th>受注No</th><th>絵柄</th><th>顧客</th><th class="num">出荷数</th><th>担当</th></tr></thead><tbody>
+            ${d.today_ship_detail.map(r=>`<tr><td>${esc(r.order_no)}</td><td>${esc(r.egara)}</td><td>${esc(r.customer)}</td><td class="num">${numFmt(r.quantity)}</td><td>${esc(r.worker)}</td></tr>`).join('')}
+            </tbody></table>`}
+        </div>
+      </div>`
+  }catch(e){$('dash-content').innerHTML=`<div class="loading" style="color:var(--dan)">エラー: ${e.message}</div>`}
+}
+
+// ── インポート ────────────────────────────────────────────────
+function setupImport(){
+  const dz=$('drop-zone'),fi=$('csv-file')
+  fi.onchange=()=>doImport(fi.files[0])
+  dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')}
+  dz.ondragleave=()=>dz.classList.remove('over')
+  dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');doImport(e.dataTransfer.files[0])}
+}
+function doImport(file){
+  if(!file)return
+  const res=$('import-result')
+  res.innerHTML='<div class="import-result" style="background:#f8fafc">インポート中…</div>'
+  const reader=new FileReader()
+  reader.onload=async e=>{
+    try{
+      const r=await gasImportCSV(e.target.result)
+      res.innerHTML=`<div class="import-result import-ok">インポート完了: <strong>${r.imported}件</strong> 追加（スキップ: ${r.skipped}件）</div>`
+    }catch(err){res.innerHTML=`<div class="import-result import-err">エラー: ${err.message}</div>`}
+  }
+  try{reader.readAsText(file,'Shift-JIS')}catch(e){reader.readAsText(file)}
+}
+
+// ── ソート ────────────────────────────────────────────────────
+const orderSort={key:null},historySort={key:null}
+function sortOrders(arr,state){
+  if(!state.key)return arr
+  return[...arr].sort((a,b)=>{
+    const p=(a[state.key]||'').toString().localeCompare((b[state.key]||'').toString(),'ja')
+    return p||((a.order_date||'').localeCompare(b.order_date||''))
+  })
+}
+function sortIcon(s,k){return s.key===k?'<span style="color:var(--pri);margin-left:3px">↑</span>':'<span style="color:#cbd5e1;margin-left:3px">⇅</span>'}
+function toggleSort(s,k,fn){s.key=s.key===k?null:k;fn()}
+
+// ── 注文一覧 ─────────────────────────────────────────────────
+let _shipOrderNo='',_ordersMap={}
+
+async function loadOrders(){
+  const q=$('orders-search').value,sf=$('orders-status').value
+  $('orders-body').innerHTML='<tr><td colspan="12" class="tbl-empty">読み込み中…</td></tr>'
+  let orders
+  try{orders=await gasApi('orders',{status:sf,q})}
+  catch(e){$('orders-body').innerHTML=`<tr><td colspan="12" class="tbl-empty" style="color:var(--dan)">エラー: ${e.message}</td></tr>`;return}
+  _ordersMap={}
+  orders.forEach(o=>{_ordersMap[o.order_no]=o})
+  orders=sortOrders(orders,orderSort)
+  $('orders-count').textContent=`${orders.length}件`
+  $('orders-th-egara').innerHTML=`絵柄 ${sortIcon(orderSort,'egara')}`
+  $('orders-th-shape').innerHTML=`形状 ${sortIcon(orderSort,'shape')}`
+  $('orders-th-customer').innerHTML=`顧客 ${sortIcon(orderSort,'customer')}`
+  if(!orders.length){$('orders-body').innerHTML='<tr><td colspan="12" class="tbl-empty">該当なし</td></tr>';return}
+  const STATUSES=['入荷待ち','素地有','施釉待ち','生産済','一部出荷','出荷済']
+  const today=new Date().toISOString().slice(0,10)
+  $('orders-body').innerHTML=orders.map(o=>{
+    const overdue=o.due_date&&String(o.due_date).slice(0,10)<today&&o.status!=='出荷済'
+    const opts=STATUSES.map(s=>`<option value="${s}"${o.status===s?' selected':''}>${s}</option>`).join('')
+    return`<tr>
+      <td><code style="font-size:.78rem">${esc(o.order_no)}</code></td>
+      <td>${fmtDate(o.order_date)}</td>
+      <td>${esc(o.egara)}</td><td>${esc(o.shape)}</td>
+      <td class="num">${o.degree||''}</td>
+      <td${o.customer==='☆お店'?' class="chokuhan"':''}>${esc(o.customer)}</td>
+      <td class="num">${numFmt(o.quantity)}</td>
+      <td class="num" style="color:var(--suc)">${numFmt(o.shipped)}</td>
+      <td class="num${overdue?' overdue':''}">${numFmt(o.remaining)}</td>
+      <td${overdue?' class="overdue"':''}>${fmtDate(o.due_date)}</td>
+      <td><select class="status-select" onchange="updateStatus('${esc(o.order_no)}',this.value)">${opts}</select></td>
+      <td><button class="btn btn-sm btn-suc" onclick="openShipModal('${esc(o.order_no)}')">出荷</button></td>
+    </tr>`
+  }).join('')
+}
+
+async function updateStatus(orderNo,status){
+  try{await gasApi('updateOrder',{order_no:orderNo,status})}catch(e){alert('エラー: '+e.message)}
+}
+
+async function openShipModal(orderNo){
+  const info=_ordersMap[orderNo]||{}
+  _shipOrderNo=orderNo
+  $('ship-modal-title').textContent=`出荷入力 — ${orderNo}`
+  $('ship-date').value=new Date().toISOString().slice(0,10)
+  $('ship-qty').value='';$('ship-worker').value=''
+  $('ship-order-info').innerHTML=`
+    <div class="info-row"><span class="info-key">絵柄</span><span class="info-val">${esc(info.egara)}</span></div>
+    <div class="info-row"><span class="info-key">形状</span><span class="info-val">${esc(info.shape)}</span></div>
+    <div class="info-row"><span class="info-key">顧客</span><span class="info-val">${esc(info.customer)}</span></div>
+    <div class="info-row"><span class="info-key">注文数</span><span class="info-val">${numFmt(info.quantity)}</span></div>`
+  await refreshShipHistory(orderNo)
+  $('ship-modal').style.display='flex'
+}
+
+async function refreshShipHistory(orderNo){
+  const ships=await gasApi('shipments',{order_no:orderNo})
+  const total=ships.reduce((a,s)=>a+Number(s.quantity||0),0)
+  $('ship-history').innerHTML=!ships.length?'<div style="font-size:.8rem;color:var(--tx2)">出荷履歴なし</div>':`
+    <div style="font-size:.8rem;color:var(--tx2);margin-bottom:6px">出荷履歴（累計: ${numFmt(total)}個）</div>
+    <table style="width:100%;font-size:.8rem"><thead><tr><th>日付</th><th class="num">数量</th><th>担当</th><th></th></tr></thead><tbody>
+    ${ships.map(s=>`<tr><td>${fmtDate(s.ship_date)}</td><td class="num">${numFmt(s.quantity)}</td><td>${esc(s.worker)}</td><td><button class="btn btn-sm btn-dan" onclick="deleteShipment(${s.id},'${esc(orderNo)}')">削除</button></td></tr>`).join('')}
+    </tbody></table>`
+}
+
+async function deleteShipment(id,orderNo){
+  if(!confirm('削除しますか？'))return
+  await gasApi('deleteShipment',{id})
+  await refreshShipHistory(orderNo);loadOrders();loadDashboard()
+}
+async function submitShipment(){
+  const qty=parseInt($('ship-qty').value)
+  if(!qty||qty<=0){alert('出荷数を入力してください');return}
+  await gasApi('addShipment',{order_no:_shipOrderNo,ship_date:$('ship-date').value,quantity:qty,worker:$('ship-worker').value})
+  await refreshShipHistory(_shipOrderNo);loadOrders();loadDashboard()
+}
+function closeShipModal(){$('ship-modal').style.display='none'}
+
+// ── 生産メニュー ──────────────────────────────────────────────
+async function loadProduction(){
+  const pdate=$('prod-date').value
+  let items
+  try{items=await gasApi('production',{date:pdate})}
+  catch(e){$('prod-content').innerHTML=`<div class="loading" style="color:var(--dan)">エラー: ${e.message}</div>`;return}
+  const line1=items.filter(i=>Number(i.line_no)===1),line2=items.filter(i=>Number(i.line_no)===2)
+  function rows(arr,line){
+    return arr.map(r=>`<div class="prod-row">
+      <input value="${esc(r.egara)}" placeholder="絵柄" onchange="updProd(${r.id},'egara',this.value,'${pdate}')">
+      <input value="${esc(r.shape)}" placeholder="形状" onchange="updProd(${r.id},'shape',this.value,'${pdate}')">
+      <input type="number" value="${r.quantity||''}" placeholder="数" style="text-align:right" onchange="updProd(${r.id},'quantity',this.value,'${pdate}')">
+      <input value="${esc(r.start_time)}" placeholder="開始" onchange="updProd(${r.id},'start_time',this.value,'${pdate}')">
+      <input value="${esc(r.end_time)}" placeholder="終了" onchange="updProd(${r.id},'end_time',this.value,'${pdate}')">
+      <input type="number" value="${r.count||''}" placeholder="個数" style="text-align:right" onchange="updProd(${r.id},'count',this.value,'${pdate}')">
+      <input value="${esc(r.worker)}" placeholder="担当" onchange="updProd(${r.id},'worker',this.value,'${pdate}')">
+      <button class="btn btn-sm btn-dan" onclick="delProd(${r.id})">削除</button>
+    </div>`).join('')+`<button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="addProdRow(${line},'${pdate}')">＋ 追加</button>`
+  }
+  $('prod-content').innerHTML=`
+    <div style="font-size:.78rem;color:var(--tx2);margin-bottom:4px">絵柄 / 形状 / 数量 / 開始 / 終了 / 個数 / 担当</div>
+    <div><div class="prod-header prod-line1">① ライン 生産メニュー</div>${rows(line1,1)}</div>
+    <div style="margin-top:16px"><div class="prod-header prod-line2">② ライン 生産メニュー</div>${rows(line2,2)}</div>`
+}
+async function addProdRow(lineNo,pdate){await gasApi('saveProd',{line_no:lineNo,log_date:pdate});loadProduction()}
+async function updProd(id,field,value,pdate){await gasApi('saveProd',{id,log_date:pdate,[field]:value})}
+async function delProd(id){await gasApi('deleteProd',{id});loadProduction()}
+
+// ── 受注履歴 ─────────────────────────────────────────────────
+async function loadHistory(){
+  const q=$('history-search').value
+  $('history-body').innerHTML='<tr><td colspan="10" class="tbl-empty">読み込み中…</td></tr>'
+  let orders
+  try{orders=await gasApi('orders',{status:'all',q})}
+  catch(e){$('history-body').innerHTML=`<tr><td colspan="10" class="tbl-empty" style="color:var(--dan)">エラー: ${e.message}</td></tr>`;return}
+  orders=sortOrders(orders,historySort)
+  $('history-count').textContent=`${orders.length}件`
+  $('history-th-egara').innerHTML=`絵柄 ${sortIcon(historySort,'egara')}`
+  $('history-th-shape').innerHTML=`形状 ${sortIcon(historySort,'shape')}`
+  $('history-th-customer').innerHTML=`顧客 ${sortIcon(historySort,'customer')}`
+  $('history-body').innerHTML=!orders.length?'<tr><td colspan="10" class="tbl-empty">該当なし</td></tr>'
+    :orders.map(o=>`<tr>
+      <td><code style="font-size:.78rem">${esc(o.order_no)}</code></td>
+      <td>${fmtDate(o.order_date)}</td>
+      <td>${esc(o.egara)}</td><td>${esc(o.shape)}</td>
+      <td${o.customer==='☆お店'?' class="chokuhan"':''}>${esc(o.customer)}</td>
+      <td class="num">${numFmt(o.quantity)}</td>
+      <td class="num" style="color:var(--suc)">${numFmt(o.shipped)}</td>
+      <td class="num">${numFmt(o.remaining)}</td>
+      <td>${fmtDate(o.due_date)}</td>
+      <td>${badge(o.status)}</td>
+    </tr>`).join('')
+}
+
+// ── 同期 ─────────────────────────────────────────────────────
+async function runSync(){
+  const msg=$('sync-msg');msg.textContent='同期中…'
+  try{
+    const r=await gasApi('sync')
+    msg.textContent=r.changed>0?`${r.changed}件のステータスを更新しました`:'変更なし'
+    loadDashboard();loadSyncLog()
+  }catch(e){msg.textContent='エラー: '+e.message}
+}
+async function loadSyncLog(){
+  let logs
+  try{logs=await gasApi('syncLog')}catch(e){return}
+  $('sync-log').innerHTML=!logs.length?'<div style="font-size:.85rem;color:var(--tx2)">同期履歴なし</div>':`
+    <div style="font-size:.8rem;color:var(--tx2);margin-bottom:6px">直近10件</div>
+    <div class="tbl-wrap"><table><thead><tr><th>日時</th><th class="num">変更数</th><th>内容</th></tr></thead><tbody>
+    ${logs.map(l=>`<tr><td>${l.synced_at}</td><td class="num">${l.changed}</td><td style="font-size:.78rem;color:var(--tx2)">${l.changed>0?String(l.detail||'').slice(0,80):'変更なし'}</td></tr>`).join('')}
+    </tbody></table></div>`
+}
+
+// ── 設定 ─────────────────────────────────────────────────────
+async function loadSettings(){
+  try{const s=await gasApi('settings');$('set-daily').value=s.daily_production||1200}catch(e){}
+}
+async function saveSettings(){
+  const dp=parseInt($('set-daily').value)
+  if(!dp||dp<=0){alert('正しい数値を入力してください');return}
+  await gasApi('saveSettings',{daily_production:String(dp)})
+  $('settings-msg').textContent='保存しました'
+  setTimeout(()=>{$('settings-msg').textContent=''},2000)
+  loadDashboard()
+}
+
+// ── 初期化 ────────────────────────────────────────────────────
+function init(){
+  const now=new Date()
+  $('today-label').textContent=now.toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'short'})
+  $('prod-date').value=now.toISOString().slice(0,10)
+  setupImport();loadDashboard()
+}
+init()
+</script>
+</body>
+</html>
